@@ -47,7 +47,15 @@ def _get_s3():
     global _s3
     if _s3 is None:
         import boto3
-        _s3 = boto3.client("s3", region_name="us-east-1")
+        from botocore.config import Config
+        # Force SigV4 for presigned URLs — SigV2 is deprecated and the default
+        # signer against the legacy S3 endpoint still emits it. SigV4 URLs carry
+        # X-Amz-Signature and won't break as SigV2 support winds down.
+        _s3 = boto3.client(
+            "s3",
+            region_name="us-east-1",
+            config=Config(signature_version="s3v4"),
+        )
     return _s3
 
 
