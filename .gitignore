@@ -1,4 +1,8 @@
 __pycache__/
 *.pyc
 function.zip
+dreamer.zip
+journal.zip
 response.json
+.backups/
+baseline-*.json

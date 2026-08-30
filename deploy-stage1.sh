@@ -65,9 +65,9 @@ echo "Inline policy applied: $POLICY_NAME"
 echo ""
 echo "── Step 4: Packaging Lambda ─────────────────────────────────────────────"
 cd lambda
-zip -q -r ../function.zip handler.py
+zip -q -r ../function.zip handler.py moodmuse_core.py
 cd ..
-echo "Created function.zip"
+echo "Created function.zip (handler.py + moodmuse_core.py)"
 
 # ── Step 5: Create or update Lambda function ──────────────────────────────────
 echo ""

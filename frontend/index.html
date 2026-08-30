@@ -360,6 +360,94 @@
 
     footer a { color: var(--accent); text-decoration: none; }
     footer a:hover { text-decoration: underline; }
+
+    /* ── Dream Journal ────────────────────────────────────────────────────── */
+    /* Additive section below the generate output. Hidden by default; the script
+       only reveals it once GET /journal returns at least one entry. On any
+       error, timeout, or empty result it stays hidden — no empty state, no
+       error text. Reuses the same tokens as the output cards so it reads as
+       part of the original design. */
+    #journal {
+      display: none;
+      width: 100%;
+      max-width: 980px;
+      margin-top: 3.5rem;
+    }
+
+    #journal.visible { display: block; }
+
+    .journal-head {
+      text-align: center;
+      margin-bottom: 1.75rem;
+    }
+
+    .journal-head h2 {
+      font-family: var(--font);
+      font-weight: normal;
+      font-size: 1.5rem;
+      letter-spacing: 0.03em;
+      color: var(--text);
+    }
+
+    .journal-head p {
+      margin-top: 0.4rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .journal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .journal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .journal-card img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      display: block;
+      margin-bottom: 1.25rem;
+      background: var(--surface-2);
+    }
+
+    .journal-mood {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+    }
+
+    .journal-poem {
+      font-family: var(--font);
+      font-size: 0.98rem;
+      line-height: 1.8;
+      color: var(--text);
+      white-space: pre-line;
+      flex: 1;
+    }
+
+    .journal-marker {
+      margin-top: 1.1rem;
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.72rem;
+      font-style: italic;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
   </style>
 </head>
 <body>
@@ -406,6 +494,16 @@
       <div class="card-label">Mood Board</div>
       <img id="mood-image" alt="AI-generated mood board image matching your prompt" />
     </div>
+  </section>
+
+  <!-- Dream Journal: populated by the script after the page is interactive.
+       Stays hidden unless GET /journal returns at least one entry. -->
+  <section id="journal" aria-label="Dream Journal">
+    <div class="journal-head">
+      <h2>Dream Journal</h2>
+      <p>Moods MoodMuse dreamt up on its own, unprompted.</p>
+    </div>
+    <div class="journal-grid" id="journal-grid"></div>
   </section>
 
   <footer>
@@ -607,6 +705,112 @@
     promptInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) generate();
     });
+
+    // ── Dream Journal (additive, silent-degrading, non-blocking) ────────────────
+    // Loads AFTER the page is interactive so it never blocks or delays the
+    // generate flow. On ANY failure — network error, timeout, non-200, empty
+    // journal, or malformed data — the section simply stays hidden. No error
+    // message, no empty state, no console noise. It must look like it was never
+    // there rather than like something broke.
+    const JOURNAL_URL = API_URL.replace(/\/generate$/, "/journal");
+
+    function escapeHtml(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    // "dreamt unprompted, 03:00" — only shown when the entry is genuinely
+    // autonomous AND its mood was model-generated (not a fallback). The honesty
+    // of that label is the point, so the conditions are strict.
+    function markerFor(entry) {
+      if (entry.autonomous !== true || entry.source !== "generated") return "";
+      let timePart = "";
+      if (entry.dreamt_at) {
+        const d = new Date(entry.dreamt_at);
+        if (!isNaN(d)) {
+          const hh = String(d.getHours()).padStart(2, "0");
+          const mm = String(d.getMinutes()).padStart(2, "0");
+          timePart = `, ${hh}:${mm}`;
+        }
+      }
+      return `dreamt unprompted${timePart}`;
+    }
+
+    function renderJournal(entries) {
+      const grid = document.getElementById("journal-grid");
+      const frag = document.createDocumentFragment();
+
+      entries.forEach((e) => {
+        if (!e || !e.image_url) return; // skip anything unusable
+
+        const card = document.createElement("div");
+        card.className = "journal-card";
+
+        const img = document.createElement("img");
+        img.loading = "lazy";
+        img.alt = e.mood ? `Dreamt mood board: ${e.mood}` : "Dreamt mood board";
+        img.src = e.image_url;
+        card.appendChild(img);
+
+        if (e.mood) {
+          const mood = document.createElement("div");
+          mood.className = "journal-mood";
+          mood.textContent = e.mood;
+          card.appendChild(mood);
+        }
+
+        if (e.poem) {
+          const poem = document.createElement("div");
+          poem.className = "journal-poem";
+          poem.textContent = e.poem;
+          card.appendChild(poem);
+        }
+
+        const marker = markerFor(e);
+        if (marker) {
+          const m = document.createElement("div");
+          m.className = "journal-marker";
+          m.textContent = marker;
+          card.appendChild(m);
+        }
+
+        frag.appendChild(card);
+      });
+
+      // Only reveal if we actually built at least one card.
+      if (frag.childNodes.length > 0) {
+        grid.appendChild(frag);
+        document.getElementById("journal").classList.add("visible");
+      }
+    }
+
+    async function loadJournal() {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 6000); // fail fast, stay quiet
+
+        const res = await fetch(JOURNAL_URL, { signal: controller.signal });
+        clearTimeout(timeout);
+
+        if (!res.ok) return;                    // non-200 → stay hidden
+        const data = await res.json();
+        const entries = data && Array.isArray(data.entries) ? data.entries : [];
+        if (entries.length === 0) return;       // empty → stay hidden
+        renderJournal(entries);
+      } catch (e) {
+        // Swallow everything — network, abort/timeout, parse. The section
+        // simply never appears. This must never surface to the user.
+      }
+    }
+
+    // Kick off after the current execution/paint so it can't delay first paint
+    // or the generate flow. requestIdleCallback where available, else a timeout.
+    if ("requestIdleCallback" in window) {
+      requestIdleCallback(loadJournal, { timeout: 3000 });
+    } else {
+      window.addEventListener("load", () => setTimeout(loadJournal, 0));
+    }
   </script>
 
 </body>
