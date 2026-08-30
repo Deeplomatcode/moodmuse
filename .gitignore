@@ -2,3 +2,5 @@ __pycache__/
 *.pyc
 function.zip
 response.json
+.backups/
+baseline-*.json
