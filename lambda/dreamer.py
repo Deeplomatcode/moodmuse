@@ -133,10 +133,13 @@ def invent_mood(seen_moods: list) -> str:
 
     seen = ", ".join(seen_moods[:20]) or "nothing yet"
     prompt = (
-        "You are MoodMuse's dreaming mind. Moods already dreamt: "
-        f"{seen}. Invent ONE new mood or scene you have never dreamt — "
-        "different in season, time of day and texture from all of them. "
-        "Reply with the phrase only, 2-6 words, lowercase."
+        "You are MoodMuse's dreaming mind. You have already dreamt: "
+        f"{seen}. Invent ONE new mood you have never dreamt. Anchor it in "
+        "something small and physical — a texture, a smell, a sound, an object, "
+        "a particular moment — not a season-and-time-of-day formula. Do not use "
+        "any of these words: morning, afternoon, evening, night, dawn, dusk, "
+        "twilight, spring, summer, autumn, winter. "
+        "Reply with the phrase only, 2-6 words, lowercase, no punctuation."
     )
 
     response = bedrock.converse(
