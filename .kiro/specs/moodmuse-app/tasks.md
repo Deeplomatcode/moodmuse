@@ -66,7 +66,10 @@
 
 ---
 
-## Stage 5 — Deploy and Verify (remaining)
+## Stage 5 — Deploy and Verify
+
+> The unticked boxes below were never updated. The app is deployed: the API is
+> live and the frontend moved from S3 to AWS Amplify Hosting. See `README.md`.
 
 - [x] Run `deploy-stage1.sh` — create IAM role and deploy Lambda to AWS
 - [x] Verify Lambda with test event — confirm `statusCode: 200`, poem present,

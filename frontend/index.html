@@ -688,8 +688,8 @@
 
       } catch (err) {
         if (err.name === "TypeError" && err.message.includes("fetch")) {
-          // Network error — local server probably not running
-          showError("Could not reach the server. Make sure local_server.py is running on localhost:8000.");
+          // Network error — offline, API down, or local_server.py not running
+          showError("Could not reach MoodMuse. Please check your connection and try again.");
         } else {
           showError(err.message);
         }

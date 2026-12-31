@@ -171,6 +171,15 @@ else
   echo "Stage '\$default' created (auto-deploy: enabled)."
 fi
 
+# Throttle the paid route: it is public and each call costs about $0.07.
+# This slows abuse but does not cap spend. Set an AWS Budgets alert as well.
+aws apigatewayv2 update-stage \
+  --api-id "$API_ID" \
+  --stage-name '$default' \
+  --route-settings '{"POST /generate":{"ThrottlingRateLimit":1,"ThrottlingBurstLimit":2}}' \
+  --region "$REGION" > /dev/null
+echo "POST /generate throttled (1 request/second, burst 2)."
+
 # ── Step 6: Grant API Gateway permission to invoke the Lambda ─────────────────
 echo ""
 echo "── Step 6: Lambda invoke permission ─────────────────────────────────────"
