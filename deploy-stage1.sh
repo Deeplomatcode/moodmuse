@@ -58,7 +58,7 @@ echo "── Step 3: Bedrock inline policy ────────────�
 aws iam put-role-policy \
   --role-name "$ROLE_NAME" \
   --policy-name "$POLICY_NAME" \
-  --policy-document file://iam/lambda-bedrock-policy.json
+  --policy-document "$(sed "s/__ACCOUNT_ID__/${AWS_ACCOUNT_ID}/g" iam/lambda-bedrock-policy.json)"
 echo "Inline policy applied: $POLICY_NAME"
 
 # ── Step 4: Zip Lambda code ───────────────────────────────────────────────────

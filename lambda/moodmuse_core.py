@@ -26,7 +26,6 @@ MODEL_TEXT  = "amazon.nova-micro-v1:0"
 # paired with a neutral seed image and a low control_strength, as a practical
 # text-to-image substitute.
 MODEL_IMAGE = "us.stability.stable-image-control-sketch-v1:0"  # inference profile ID — base model ID is not invocable on-demand
-# Rollback if Nova Canvas becomes usable again: MODEL_IMAGE = "amazon.nova-canvas-v1:0"
 
 # Neutral 512x512 solid-gray seed image (base64 PNG) — control-sketch requires
 # an input image. With control_strength set low below, the text prompt
@@ -81,9 +80,7 @@ def generate_image(mood: str) -> str:
     Calls the configured image model via invoke_model.
     Returns base64-encoded PNG string.
 
-    Default model is Stability control-sketch (see MODEL_IMAGE note above) —
-    the Nova Canvas and Titan branches are kept for rollback if either becomes
-    usable in this account again.
+    Uses Stability control-sketch (see MODEL_IMAGE note above).
     """
     bedrock = _get_bedrock()
 
@@ -92,44 +89,15 @@ def generate_image(mood: str) -> str:
         "Painterly style, rich colours, evocative atmosphere."
     )
 
-    if "nova-canvas" in MODEL_IMAGE:
-        # ── Nova Canvas request body ───────────────────────────────────────────
-        body = {
-            "taskType": "TEXT_IMAGE",
-            "textToImageParams": {
-                "text": image_prompt,
-            },
-            "imageGenerationConfig": {
-                "numberOfImages": 1,
-                "width":          512,   # explicit — default is 1024, too slow
-                "height":         512,   # explicit — default is 1024, too slow
-                "quality":        "standard",  # not "premium" — saves ~2-4s
-                "cfgScale":       7.5,
-            },
-        }
-    elif "stability" in MODEL_IMAGE:
-        # ── Stability control-sketch request body ──────────────────────────────
-        # Requires an input "image". control_strength near 0 makes the prompt
-        # dominate over the seed image, approximating text-to-image generation.
-        body = {
-            "prompt":           image_prompt,
-            "image":            SKETCH_SEED_B64,
-            "control_strength": 0.15,
-            "output_format":    "png",
-            "seed":             0,
-        }
-    else:
-        # ── Titan Image Generator v1 fallback ─────────────────────────────────
-        body = {
-            "taskType": "TEXT_IMAGE",
-            "textToImageParams": {"text": image_prompt},
-            "imageGenerationConfig": {
-                "numberOfImages": 1,
-                "width":  512,
-                "height": 512,
-                "cfgScale": 7.5,
-            },
-        }
+    # control-sketch requires an input "image". control_strength near 0 makes the
+    # prompt dominate over the seed image, approximating text-to-image generation.
+    body = {
+        "prompt":           image_prompt,
+        "image":            SKETCH_SEED_B64,
+        "control_strength": 0.15,
+        "output_format":    "png",
+        "seed":             0,
+    }
 
     response = bedrock.invoke_model(
         modelId=MODEL_IMAGE,

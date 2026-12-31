@@ -26,11 +26,11 @@ RUNTIME="python3.12"
 HANDLER="journal.lambda_handler"
 TIMEOUT=10         # read one small JSON + mint presigned URLs; fast
 MEMORY=256         # MB
-JOURNAL_BUCKET="moodmuse-773135747697-us-east-1"
 
 AWS_ACCOUNT_ID="${AWS_ACCOUNT_ID:-$(aws sts get-caller-identity --query Account --output text)}"
 echo "Using AWS account: $AWS_ACCOUNT_ID  region: $REGION"
 
+JOURNAL_BUCKET="moodmuse-${AWS_ACCOUNT_ID}-${REGION}"
 ROLE_ARN="arn:aws:iam::${AWS_ACCOUNT_ID}:role/${ROLE_NAME}"
 
 # ── Step 1: Create IAM role (skip if it already exists) ───────────────────────
@@ -60,7 +60,7 @@ echo "── Step 3: Inline read-only policy (s3:GetObject on journal/*) ──�
 aws iam put-role-policy \
   --role-name "$ROLE_NAME" \
   --policy-name "$POLICY_NAME" \
-  --policy-document file://iam/journal-read-policy.json
+  --policy-document "$(sed "s/__ACCOUNT_ID__/${AWS_ACCOUNT_ID}/g" iam/journal-read-policy.json)"
 echo "Inline policy applied: $POLICY_NAME (GetObject only, no PutObject)"
 
 # ── Step 4: Zip Lambda code (journal.py only — no shared core needed) ────────

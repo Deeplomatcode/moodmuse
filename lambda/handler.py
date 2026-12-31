@@ -119,7 +119,7 @@ def lambda_handler(event: dict, context) -> dict:
             code = e.response["Error"]["Code"]
             logger.error("Bedrock image error: %s", e)
             if code == "AccessDeniedException":
-                return _respond(403, {"error": "Bedrock model access not enabled. Request access to Nova Canvas in the Bedrock console."})
+                return _respond(403, {"error": "Bedrock model access not enabled. Check the Stability AI subscription in AWS Marketplace."})
             return _respond(502, {"error": f"Image generation failed: {code}"})
 
         logger.info("Successfully generated poem and image.")

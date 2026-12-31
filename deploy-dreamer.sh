@@ -27,12 +27,12 @@ RUNTIME="python3.12"
 HANDLER="dreamer.lambda_handler"
 TIMEOUT=60         # two sequential Bedrock calls + S3 write; not user-facing
 MEMORY=512         # MB
-JOURNAL_BUCKET="moodmuse-773135747697-us-east-1"
 # NOTE: no MOCK_MODE — the dreamer always runs real Bedrock.
 
 AWS_ACCOUNT_ID="${AWS_ACCOUNT_ID:-$(aws sts get-caller-identity --query Account --output text)}"
 echo "Using AWS account: $AWS_ACCOUNT_ID  region: $REGION"
 
+JOURNAL_BUCKET="moodmuse-${AWS_ACCOUNT_ID}-${REGION}"
 ROLE_ARN="arn:aws:iam::${AWS_ACCOUNT_ID}:role/${ROLE_NAME}"
 
 # ── Step 1: Create IAM role (skip if it already exists) ───────────────────────
@@ -62,7 +62,7 @@ echo "── Step 3: Inline policy (Bedrock + Marketplace + journal S3) ──�
 aws iam put-role-policy \
   --role-name "$ROLE_NAME" \
   --policy-name "$POLICY_NAME" \
-  --policy-document file://iam/dreamer-bedrock-policy.json
+  --policy-document "$(sed "s/__ACCOUNT_ID__/${AWS_ACCOUNT_ID}/g" iam/dreamer-bedrock-policy.json)"
 echo "Inline policy applied: $POLICY_NAME"
 
 # ── Step 4: Zip Lambda code (dreamer.py + shared moodmuse_core.py) ───────────

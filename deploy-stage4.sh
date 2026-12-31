@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # =============================================================================
 # MoodMuse — Stage 4 deploy script
+# NOTE: the live site is hosted on AWS Amplify, not this S3 website. This bucket
+# is still needed: it stores the Dream Journal under journal/.
+#
 # Creates an S3 bucket configured for static website hosting and uploads
 # frontend/index.html.
 #
@@ -97,7 +100,7 @@ echo "Block Public Access disabled."
 
 # ── Step 3: Apply public-read bucket policy ───────────────────────────────────
 echo ""
-echo "── Step 3: Bucket policy (public read on all objects) ───────────────────"
+echo "── Step 3: Bucket policy (public read on index.html only) ──────────────"
 
 BUCKET_POLICY=$(cat <<EOF
 {
@@ -108,7 +111,7 @@ BUCKET_POLICY=$(cat <<EOF
       "Effect": "Allow",
       "Principal": "*",
       "Action": "s3:GetObject",
-      "Resource": "arn:aws:s3:::${BUCKET_NAME}/*"
+      "Resource": "arn:aws:s3:::${BUCKET_NAME}/index.html"
     }
   ]
 }
@@ -120,7 +123,7 @@ aws s3api put-bucket-policy \
   --policy "$BUCKET_POLICY" \
   --region "$REGION"
 
-echo "Bucket policy applied (s3:GetObject on $BUCKET_NAME/*)."
+echo "Bucket policy applied (s3:GetObject on $BUCKET_NAME/index.html; journal/ stays private)."
 
 # ── Step 4: Enable static website hosting ─────────────────────────────────────
 echo ""
@@ -160,5 +163,4 @@ echo "     1. API_URL in index.html points at your API Gateway URL (not localhos
 echo "        — get it from the output of deploy-stage2.sh"
 echo "     2. MOCK_MODE=false is set in the Lambda console environment variables"
 echo "        — otherwise every request returns the hardcoded sample poem/image"
-echo "     3. Bedrock model access for Nova Micro + Nova Canvas is enabled"
-echo "        in the Bedrock console (us-east-1)"
+echo "     3. The Stability AI model subscription is active in AWS Marketplace"
