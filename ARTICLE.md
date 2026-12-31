@@ -6,7 +6,7 @@
 
 MoodMuse is a tiny serverless app with one job: you type a short mood or scene — "rainy Sunday morning," "wet wood," "midnight city lights" — and it hands back an original short poem and a matching AI-generated mood board image, side by side, on one screen. No accounts, no history, no second screen to click through. Just a feeling in, a small piece of creative output back.
 
-I built it for the AWS Builder Center Weekend Creative Challenge as a solo weekend project. I'm the founder of Columns & Pillars, an Oxford technology company building responsible AI for UK safeguarding. Most of my week goes into our first product, CivicGuardian AI, which has a lot of moving parts, alongside a small amount of client work. This challenge was the opposite exercise on purpose: how much genuine creative delight can you ship with the smallest architecture that will hold it? Amazon Bedrock made that a real question rather than a rhetorical one — a single Lambda function calling Nova Micro for text and a Stability AI model for imagery turned out to be enough, though which imagery model actually got me there was not the one I planned to use.
+I built it for the AWS Builder Center Weekend Creative Challenge as a solo weekend project. I set myself one question: how much genuine creative delight can you ship with the smallest architecture that will hold it? Amazon Bedrock made that a real question rather than a rhetorical one — a single Lambda function calling Nova Micro for text and a Stability AI model for imagery turned out to be enough, though which imagery model actually got me there was not the one I planned to use.
 
 ## How You Built It
 
